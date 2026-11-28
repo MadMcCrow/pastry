@@ -24,5 +24,5 @@ let
     };
 in
 {
-  options.flake.cache = cacheOption;
+  options.flake.pastry.cache = cacheOption;
 }
