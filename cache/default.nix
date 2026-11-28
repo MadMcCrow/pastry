@@ -15,7 +15,18 @@
       ...
     }:
     let
+      # shortcut
       cfg = config.pastry.cache;
+      # read cache from nixConfig
+      readCache =
+        flake:
+        let
+          nixConf = (import flake).nixConfig;
+        in
+        lib.zipListsWith (a: b: {
+          url = a;
+          publicKey = b;
+        }) nixConf.extra-substituters nixConf.extra-trusted-public-keys;
     in
     {
       imports = [
@@ -23,19 +34,24 @@
         ../lib/options.nix
       ];
 
-      config = {
-        lib = {
-          # read cache from nixConfig
-          readCache =
-            flake:
-            let
-              nixConf = (import flake).nixConfig;
-            in
-            {
-              url = builtins.head nixConf.extra-substituters;
-              publicKey = builtins.head nixConf.extra-trusted-public-keys;
-            };
+      options.pastry.cache = {
+        enable = lib.mkEnableOption "pastry cache support" // {default = true;};
+        flake = lib.mkOption {
+          description = "flake path to automate reading from nixConfig";
+          type = with lib.types; nullOr path;
+          default = null;
         };
+      };
+
+      config = {
+        flake = {
+          lib = {
+          inherit readCache;
+          };
+          # only expose the substituters
+          cache = cfg.substituters;
+        };
+        pastry.cache.substituters = if (cfg.flake != null) then readCache cfg.flake else lib.mkDefault [];
       };
     };
 }

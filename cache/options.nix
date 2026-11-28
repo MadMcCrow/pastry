@@ -12,7 +12,7 @@ let
       description = "Optional URL and public key configuration";
       type =
         with types;
-        nullOr (submodule {
+        listOf (submodule {
           options = {
             url = lib.mkOption {
               description = "cache url";
@@ -28,5 +28,5 @@ let
     };
 in
 {
-  options.pastry.cache = cacheOption;
+  options.pastry.cache.substituters = cacheOption;
 }
