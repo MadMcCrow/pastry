@@ -1,0 +1,37 @@
+name: update-flake-input
+on:
+  workflow_call:
+    inputs:
+      flake-inputs:
+        description: "Space-separated flake inputs to update (empty = all inputs)"
+        type: string
+        default: ""
+      branch:
+        description: "Branch used for the update PR"
+        type: string
+        default: "automation/update-flake-input"
+    secrets:
+      token:
+        description: "PAT or GitHub App token, so the PR triggers other workflows (optional)"
+        required: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Update flake inputs
+        env:
+          FLAKE_INPUTS: ${{ inputs.flake-inputs }}
+        # unquoted on purpose: split the list into separate arguments
+        run: nix flake update $FLAKE_INPUTS
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.token || github.token }}
+          branch: ${{ inputs.branch }}
+          commit-message: "flake.lock: update ${{ inputs.flake-inputs || 'all inputs' }}"
+          title: "flake.lock: update ${{ inputs.flake-inputs || 'all inputs' }}"
+          body: "Automated `nix flake update ${{ inputs.flake-inputs }}`."
+          add-paths: flake.lock
+          delete-branch: true
