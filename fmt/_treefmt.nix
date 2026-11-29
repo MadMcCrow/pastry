@@ -15,7 +15,8 @@ let
         no-lambda-pattern-names = true;
         no-underscore = true;
       };
-      alejandra.enable = true;
+      # default to false, because it causes double formatting
+      alejandra.enable = false;
     };
   };
 in
