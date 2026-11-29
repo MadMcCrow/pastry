@@ -7,6 +7,7 @@
     ./cache
     ./flake
     ./fmt
+    ./hooks
     ./lib
     ./packages
   ];

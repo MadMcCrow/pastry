@@ -30,6 +30,13 @@
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    #  auto define git hooks
+    git-hooks-nix = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-compat.follows = "flake-compat";
+    };
   };
   # dogfooding/catfooding, whatever you wanna call it.
   outputs = inputs: (import ./flake/mkflake.nix inputs) { } (import ./outputs.nix);
