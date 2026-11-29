@@ -10,6 +10,10 @@ on:
         description: "Branch used for the update PR"
         type: string
         default: "automation/update-flake-input"
+      auto-merge:
+        description: "Enable auto-merge on the update PR"
+        type: boolean
+        default: false
     secrets:
       token:
         description: "PAT or GitHub App token, so the PR triggers other workflows (optional)"
@@ -26,12 +30,21 @@ jobs:
           FLAKE_INPUTS: ${{ inputs.flake-inputs }}
         # unquoted on purpose: split the list into separate arguments
         run: nix flake update $FLAKE_INPUTS
-      - uses: peter-evans/create-pull-request@v7
+      - id: pr
+        uses: peter-evans/create-pull-request@v7
         with:
-          token: ${{ secrets.token || github.token }}
-          branch: ${{ inputs.branch }}
-          commit-message: "flake.lock: update ${{ inputs.flake-inputs || 'all inputs' }}"
-          title: "flake.lock: update ${{ inputs.flake-inputs || 'all inputs' }}"
-          body: "Automated `nix flake update ${{ inputs.flake-inputs }}`."
-          add-paths: flake.lock
-          delete-branch: true
+            token: ${{ secrets.token || github.token }}
+            branch: ${{ inputs.branch }}
+            commit-message: "flake.lock: update ${{ inputs.flake-inputs || 'all inputs' }}"
+            title: "flake.lock: update ${{ inputs.flake-inputs || 'all inputs' }}"
+            body: "Automated `nix flake update ${{ inputs.flake-inputs }}`."
+            add-paths: flake.lock
+            delete-branch: true
+      - name: Enable auto-merge
+        if: inputs.auto-merge && steps.pr.outputs.pull-request-number != ''
+        env:
+            GH_TOKEN: ${{ secrets.token || github.token }}
+        run: >
+            gh pr merge --auto --squash
+            --repo "${{ github.repository }}"
+            "${{ steps.pr.outputs.pull-request-number }}"
